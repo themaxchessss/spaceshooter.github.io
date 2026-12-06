@@ -49,14 +49,14 @@ function completeMission(i){if(data.completed.includes(i))return;data.completed.
 function claimDaily(){if(data.dailyKills<25||data.dailyClaimed===data.dailyDate)return;data.dailyClaimed=data.dailyDate;data.credits+=100;save();render();announce('DAILY ASSIGNMENT COMPLETE • +100 FLEET CREDITS')}
 section.addEventListener('click',e=>{const b=e.target.closest('[data-op]');if(b){const i=Number(b.dataset.op);if(i<data.unlocked||data.completed.includes(i)){data.active=i;save();render();announce('DEPLOYMENT SELECTED • '+ops[i].name)}return}const s=e.target.closest('[data-skin]');if(s){const skin=skins.find(x=>x.id===s.dataset.skin);if(!skin)return;if(!data.skins.includes(skin.id)){if(data.credits<skin.cost){announce('INSUFFICIENT FLEET CREDITS');return}data.credits-=skin.cost;data.skins.push(skin.id)}data.skin=skin.id;document.documentElement.style.setProperty('--ops-accent',skin.color);save();render();announce('FIGHTER FINISH EQUIPPED • '+skin.name)}});
 $('opsDailyClaim').addEventListener('click',claimDaily);
-function readGame(){const overlay=$('overlay'),playing=overlay&&!overlay.classList.contains('hidden'),k=Number($('kills')?.textContent)||0,w=Number($('wave')?.textContent)||1,s=Number($('score')?.textContent?.replace(/,/g,''))||0;
-if(playing&&runActive){runActive=false;data.bestWave=Math.max(data.bestWave,runWave);data.bestScore=Math.max(data.bestScore,runScore);save();render()}
+function readGame(){const overlay=$('overlay'),playing=overlay&&!overlay.classList.contains('hidden'),paused=$('headline')?.textContent==='MISSION PAUSED',k=Number($('kills')?.textContent)||0,w=Number($('wave')?.textContent)||1,s=Number($('score')?.textContent?.replace(/,/g,''))||0;
+if(playing&&runActive&&!paused){runActive=false;data.bestWave=Math.max(data.bestWave,runWave);data.bestScore=Math.max(data.bestScore,runScore);save();render()}
 if(!playing){if(!runActive){runActive=true;runWave=1;runScore=0;lastKills=0;data.sorties++;save()}if(k<lastKills)lastKills=0;if(k>lastKills){const d=k-lastKills;data.totalKills+=d;data.dailyKills+=d;lastKills=k;save()}
 runWave=Math.max(runWave,w);runScore=Math.max(runScore,s);data.bestWave=Math.max(data.bestWave,w);data.bestScore=Math.max(data.bestScore,s);
 const op=ops[data.active];if(op&&!data.completed.includes(data.active)&&progress(op)>=op.goal)completeMission(data.active);
 if(data.dailyKills>=25&&data.dailyClaimed!==data.dailyDate)announce('DAILY ASSIGNMENT READY • CLAIM YOUR REWARD');render()}}
 const observer=new MutationObserver(readGame);['kills','wave','score','overlay'].forEach(id=>{const el=$(id);if(el)observer.observe(el,{subtree:true,childList:true,characterData:true,attributes:id==='overlay'})});
-const start=$('start');if(start)start.addEventListener('click',()=>{if(!runActive){runActive=true;runWave=1;runScore=0;lastKills=0;data.sorties++;save();render()}},{capture:true});
+const start=$('start');if(start)start.addEventListener('click',()=>{if(!runActive&&$('headline')?.textContent!=='MISSION PAUSED'){runActive=true;runWave=1;runScore=0;lastKills=0;data.sorties++;save();render()}},{capture:true});
 const selected=skins.find(x=>x.id===data.skin);if(selected)document.documentElement.style.setProperty('--ops-accent',selected.color);
 render();readGame();
 })();
