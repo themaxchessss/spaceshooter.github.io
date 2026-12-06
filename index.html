@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#070b19">
-<meta name="starfall-build" content="2026-12-06-galaxy-capital-cinematics">
+<meta name="starfall-build" content="2026-12-06-warp-travel-expansion">
 <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
 <meta http-equiv="Pragma" content="no-cache">
 <meta http-equiv="Expires" content="0"><title>STARFALL — 3D Space Combat</title>
@@ -192,9 +192,9 @@ const destinations=[
 {name:'LAUNCH PLATFORM',sky:0x1b1428,planet:0x8b6a4e,atmo:0xffc878,ring:0xffe3a4,fog:0x2b2031},
 {name:'MINING COLONY',sky:0x17131e,planet:0x82705a,atmo:0xffb878,ring:0xffd9a8,fog:0x29201c}
 ];
-let destinationIndex=0;
+let destinationIndex=0;try{destinationIndex=Math.max(0,Math.min(destinations.length-1,Number(localStorage.getItem('starfallCurrentDestination'))||0))}catch{}
 function applyDestination(index){
- destinationIndex=Math.max(0,Math.min(destinations.length-1,index|0));
+ destinationIndex=Math.max(0,Math.min(destinations.length-1,index|0));try{localStorage.setItem('starfallCurrentDestination',String(destinationIndex))}catch{}
  const d=destinations[destinationIndex];
  document.querySelectorAll('[data-destination]').forEach(b=>{const active=Number(b.dataset.destination)===destinationIndex;b.classList.toggle('selected',active);b.setAttribute('aria-pressed',String(active))});
  const label=$('destinationName');if(label)label.textContent=d.name;
@@ -440,4 +440,4 @@ if(startButton){
 }$('pause').onclick=pause;$('bomb').onclick=bomb;$('emp').onclick=empPulse;$('weaponCycle').onclick=()=>{weaponMode=(weaponMode+1)%3;refreshCommandDeck();announce('WEAPON CONFIGURATION: '+['STANDARD','SPREAD','PULSE'][weaponMode]);beep(560,.08)};$('droneToggle').onclick=()=>{droneEnabled=!droneEnabled;refreshCommandDeck();announce(droneEnabled?'WINGMAN DRONE DEPLOYED':'WINGMAN DRONE RECALLED');beep(droneEnabled?720:260,.1)};$('sound').onclick=()=>{muted=!muted;$('sound').textContent=muted?'♪ SOUND OFF':'♪ SOUND ON';if(!muted)beep(660,.08)};
 $('buyEngine').onclick=()=>buyModule('engine');$('buyArmor').onclick=()=>buyModule('armor');$('buyCapacitor').onclick=()=>buyModule('capacitor');draw();hud();refreshCommandDeck();refreshHangar();init3D();applyDestination(destinationIndex);
 })();
-</script><link rel="stylesheet" href="./expansion.css"><script src="./expansion.js"></script><link rel="stylesheet" href="./galaxy.css"><script src="./galaxy.js"></script><link rel="stylesheet" href="./galaxy-expansion.css"><script src="./galaxy-expansion.js"></script></body></html>
+</script><link rel="stylesheet" href="./expansion.css"><script src="./expansion.js"></script><link rel="stylesheet" href="./galaxy.css"><script src="./galaxy.js"></script><link rel="stylesheet" href="./galaxy-expansion.css"><script src="./galaxy-expansion.js"></script><link rel="stylesheet" href="./warp-travel.css"><script src="./warp-travel.js"></script></body></html>
