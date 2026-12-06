@@ -1,0 +1,8 @@
+(()=>{'use strict';if(document.getElementById('warpTravelOverlay'))return;
+const overlay=document.createElement('div');overlay.id='warpTravelOverlay';overlay.className='warp-travel';overlay.setAttribute('aria-hidden','true');overlay.innerHTML='<div class="warp-stars"></div><div class="warp-ring"></div><div class="warp-core"></div><div class="warp-label">HYPERDRIVE ENGAGED</div><h2 id="warpDestination">PREPARING JUMP</h2><p id="warpStatus">CALCULATING SAFE ROUTE</p><div class="warp-progress"><i></i></div>';document.body.appendChild(overlay);
+let timer=0,last=0;
+function jump(name){const now=Date.now();if(now-last<1800)return;last=now;const title=overlay.querySelector('#warpDestination'),status=overlay.querySelector('#warpStatus');title.textContent=name||'UNKNOWN DESTINATION';status.textContent='NAVIGATION LOCKED · ARRIVING';overlay.classList.remove('arrived');overlay.classList.add('active');overlay.setAttribute('aria-hidden','false');clearTimeout(timer);timer=setTimeout(()=>{overlay.classList.add('arrived');status.textContent='ARRIVAL CONFIRMED · SYSTEM READY'},1250);timer=setTimeout(()=>{overlay.classList.remove('active','arrived');overlay.setAttribute('aria-hidden','true')},2350)}
+document.addEventListener('click',e=>{const card=e.target.closest('[data-destination]');if(card){const name=card.querySelector('strong')?.textContent||document.getElementById('destinationName')?.textContent;jump(name)}});
+document.addEventListener('click',e=>{const set=e.target.closest('#gxSet');if(set){const name=document.getElementById('gxName')?.textContent;jump(name)}});
+document.addEventListener('click',e=>{const ship=e.target.closest('[data-ship]');if(ship){const name=ship.closest('.gx-ship-card')?.querySelector('h3')?.textContent;jump(name)}});
+})();
