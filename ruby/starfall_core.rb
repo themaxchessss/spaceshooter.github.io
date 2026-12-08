@@ -1,6 +1,7 @@
 # STARFALL campaign rules, compiled to browser JavaScript with Opal.
 require 'js'
 # Keep browser input, rendering and audio in the browser layer.
+# The Opal build publishes this Ruby engine for the GitHub Pages client.
 module StarfallRuby
   def self.mission_progress(kind, goal, total_kills, run_wave, run_score)
     value = case kind.to_s
