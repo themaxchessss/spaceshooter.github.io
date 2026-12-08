@@ -1,4 +1,5 @@
 # STARFALL campaign rules, compiled to browser JavaScript with Opal.
+require 'js'
 # Keep browser input, rendering and audio in the browser layer.
 module StarfallRuby
   def self.mission_progress(kind, goal, total_kills, run_wave, run_score)
@@ -22,3 +23,6 @@ module StarfallRuby
     [current.to_i, 0].max + [reward.to_i, 0].max
   end
 end
+
+# Export a small, stable bridge for the existing browser interface.
+JS.global[:StarfallRuby] = StarfallRuby
