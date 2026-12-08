@@ -30,7 +30,37 @@ section.innerHTML=`
 main.appendChild(section);
 const fmt=n=>Math.max(0,Number(n)||0).toLocaleString();
 let runWave=1,runScore=0,lastKills=0,runActive=false;
-const progress=op=>op.kind==='kills'?Math.min(op.goal,data.totalKills):op.kind==='wave'?Math.min(op.goal,runWave):Math.min(op.goal,runScore);
+const rubyCall=(name,args,fallback)=>{const engine=window.StarfallRuby,fn=engine&&engine['
+function announce(msg){const f=$('achievementFeed');if(f)f.textContent=msg}
+function render(){
+$('opsCredits').textContent=fmt(data.credits);$('opsTotalKills').textContent=fmt(data.totalKills);$('opsSorties').textContent=fmt(data.sorties);$('opsBestWave').textContent=fmt(data.bestWave);
+const dailyDone=rubyCall('daily_complete?',[data.dailyKills,25],()=>data.dailyKills>=25),claimed=data.dailyClaimed===data.dailyDate;
+$('opsDailyProgress').textContent=Math.min(25,data.dailyKills)+' / 25';$('opsDailyBar').style.width=Math.min(100,data.dailyKills/25*100)+'%';
+$('opsDailyText').textContent=claimed?'Reward claimed. New assignment arrives tomorrow.':dailyDone?'Assignment complete. Claim your 100-credit reward.':'Eliminate 25 hostiles today. Progress carries across sorties.';
+$('opsDailyClaim').disabled=!dailyDone||claimed;$('opsDailyClaim').textContent=claimed?'REWARD CLAIMED':'CLAIM 100 CREDITS';
+const op=ops[data.active]||ops[0],p=progress(op),done=data.completed.includes(data.active);
+$('opsActiveName').textContent=op.name;$('opsMissionProgress').textContent=fmt(p)+' / '+fmt(op.goal);$('opsMissionBar').style.width=(p/op.goal*100)+'%';$('opsMissionText').textContent=done?'Operation complete. Choose another unlocked deployment.':op.desc;$('opsMissionReward').textContent='REWARD: '+op.reward+' FLEET CREDITS';
+$('opsMissionList').innerHTML=ops.map((m,i)=>{const locked=i>=data.unlocked&&!data.completed.includes(i),complete=data.completed.includes(i),selected=i===data.active;return '<article class="ops-mission '+(locked?'locked ':'')+(selected?'selected':'')+'"><div class="ops-small">OPERATION '+String(i+1).padStart(2,'0')+' · '+m.zone+'</div><h4>'+m.name+'</h4><p>'+m.desc+'</p><div class="ops-small">'+(complete?'✓ COMPLETED':locked?'🔒 LOCKED':m.reward+' FLEET CREDITS')+'</div><button class="ops-button '+(selected?'active':'')+'" data-op="'+i+'" '+(locked?'disabled':'')+'>'+(complete?'REPLAY':selected?'SELECTED':'DEPLOY')+'</button></article>'}).join('');
+$('opsSkinShop').innerHTML=skins.map(s=>{const owned=data.skins.includes(s.id),selected=data.skin===s.id;return '<div class="ops-skin"><span class="ops-swatch" style="--swatch:'+s.color+'"></span><button class="ops-button '+(selected?'active':'')+'" data-skin="'+s.id+'">'+s.name+' · '+(owned?(selected?'EQUIPPED':'EQUIP'):s.cost+' CR')+'</button></div>'}).join('');
+const medals=[['FIRST CONTACT',data.totalKills>=1],['SQUADRON ACE',data.totalKills>=50],['SECTOR VETERAN',data.bestWave>=5],['DEEP SPACE LEGEND',data.bestWave>=10],['HIGH SCORER',data.bestScore>=10000]];
+$('opsMedals').innerHTML=medals.map(([n,yes])=>'<span class="ops-medal">'+(yes?'★ ':'◇ ')+n+'</span>').join('');
+}
+function completeMission(i){if(data.completed.includes(i))return;data.completed.push(i);data.unlocked=Math.max(data.unlocked,Math.min(ops.length,i+2));data.credits=rubyCall('credit_total',[data.credits,ops[i].reward],()=>data.credits+ops[i].reward);save();render();announce('CAMPAIGN COMPLETE • '+ops[i].name+' • +'+ops[i].reward+' FLEET CREDITS')}
+function claimDaily(){if(data.dailyKills<25||data.dailyClaimed===data.dailyDate)return;data.dailyClaimed=data.dailyDate;data.credits+=100;save();render();announce('DAILY ASSIGNMENT COMPLETE • +100 FLEET CREDITS')}
+section.addEventListener('click',e=>{const b=e.target.closest('[data-op]');if(b){const i=Number(b.dataset.op);if(i<data.unlocked||data.completed.includes(i)){data.active=i;save();render();announce('DEPLOYMENT SELECTED • '+ops[i].name)}return}const s=e.target.closest('[data-skin]');if(s){const skin=skins.find(x=>x.id===s.dataset.skin);if(!skin)return;if(!data.skins.includes(skin.id)){if(data.credits<skin.cost){announce('INSUFFICIENT FLEET CREDITS');return}data.credits-=skin.cost;data.skins.push(skin.id)}data.skin=skin.id;document.documentElement.style.setProperty('--ops-accent',skin.color);save();render();announce('FIGHTER FINISH EQUIPPED • '+skin.name)}});
+$('opsDailyClaim').addEventListener('click',claimDaily);
+function readGame(){const overlay=$('overlay'),playing=overlay&&!overlay.classList.contains('hidden'),paused=$('headline')?.textContent==='MISSION PAUSED',k=Number($('kills')?.textContent)||0,w=Number($('wave')?.textContent)||1,s=Number($('score')?.textContent?.replace(/,/g,''))||0;
+if(playing&&runActive&&!paused){runActive=false;data.bestWave=Math.max(data.bestWave,runWave);data.bestScore=Math.max(data.bestScore,runScore);save();render()}
+if(!playing){if(!runActive){runActive=true;runWave=1;runScore=0;lastKills=0;data.sorties++;save()}if(k<lastKills)lastKills=0;if(k>lastKills){const d=k-lastKills;data.totalKills+=d;data.dailyKills+=d;lastKills=k;save()}
+runWave=Math.max(runWave,w);runScore=Math.max(runScore,s);data.bestWave=Math.max(data.bestWave,w);data.bestScore=Math.max(data.bestScore,s);
+const op=ops[data.active];if(op&&!data.completed.includes(data.active)&&rubyCall('mission_complete?',[op.kind,op.goal,data.totalKills,runWave,runScore],()=>progress(op)>=op.goal))completeMission(data.active);
+if(data.dailyKills>=25&&data.dailyClaimed!==data.dailyDate)announce('DAILY ASSIGNMENT READY • CLAIM YOUR REWARD');render()}}
+const observer=new MutationObserver(readGame);['kills','wave','score','overlay'].forEach(id=>{const el=$(id);if(el)observer.observe(el,{subtree:true,childList:true,characterData:true,attributes:id==='overlay'})});
+const start=$('start');if(start)start.addEventListener('click',()=>{if(!runActive&&$('headline')?.textContent!=='MISSION PAUSED'){runActive=true;runWave=1;runScore=0;lastKills=0;data.sorties++;save();render()}},{capture:true});
+const selected=skins.find(x=>x.id===data.skin);if(selected)document.documentElement.style.setProperty('--ops-accent',selected.color);
+render();readGame();
+})();+name];return typeof fn==='function'?fn.apply(engine,args):fallback()};
+const progress=op=>rubyCall('mission_progress',[op.kind,op.goal,data.totalKills,runWave,runScore],()=>op.kind==='kills'?Math.min(op.goal,data.totalKills):op.kind==='wave'?Math.min(op.goal,runWave):Math.min(op.goal,runScore));
 function announce(msg){const f=$('achievementFeed');if(f)f.textContent=msg}
 function render(){
 $('opsCredits').textContent=fmt(data.credits);$('opsTotalKills').textContent=fmt(data.totalKills);$('opsSorties').textContent=fmt(data.sorties);$('opsBestWave').textContent=fmt(data.bestWave);
