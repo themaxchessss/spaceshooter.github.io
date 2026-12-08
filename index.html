@@ -396,7 +396,30 @@ let vg=ctx.createRadialGradient(W/2,H/2,H*.25,W/2,H/2,H*.8);vg.addColorStop(.55,
 window.addEventListener('keydown',e=>{let k=e.key.length===1?e.key.toLowerCase():e.key;if(['ArrowUp','ArrowDown','ArrowLeft','ArrowRight',' '].includes(e.key))e.preventDefault();keys[k]=true;if(k==='p'&&state!=='menu'&&state!=='over')pause();if(k==='x')bomb();if(k==='e')empPulse()});
 window.addEventListener('keyup',e=>{let k=e.key.length===1?e.key.toLowerCase():e.key;keys[k]=false});
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&state==='playing')pause()});
-document.querySelectorAll('[data-key]').forEach(b=>{let k=b.dataset.key;b.addEventListener('pointerdown',e=>{e.preventDefault();if(k==='bomb')bomb();else keys[k]=true});['pointerup','pointerleave','pointercancel'].forEach(ev=>b.addEventListener(ev,()=>keys[k]=false))});
+// Reliable multi-touch flight controls: each held pointer owns its own key.
+const heldControlPointers=new Map();
+function releaseControlPointer(e){
+  const k=heldControlPointers.get(e.pointerId);
+  if(!k)return;
+  heldControlPointers.delete(e.pointerId);
+  if(![...heldControlPointers.values()].includes(k))keys[k]=false;
+}
+document.querySelectorAll('[data-key]').forEach(b=>{
+  const k=b.dataset.key;
+  b.addEventListener('contextmenu',e=>e.preventDefault());
+  b.addEventListener('pointerdown',e=>{
+    e.preventDefault();
+    if(k==='bomb'){bomb();return}
+    heldControlPointers.set(e.pointerId,k);
+    keys[k]=true;
+    try{b.setPointerCapture(e.pointerId)}catch{}
+  });
+  b.addEventListener('pointerup',releaseControlPointer);
+  b.addEventListener('pointercancel',releaseControlPointer);
+  b.addEventListener('lostpointercapture',releaseControlPointer);
+});
+document.addEventListener('pointerup',releaseControlPointer,{passive:true});
+document.addEventListener('pointercancel',releaseControlPointer,{passive:true});
 let launchTapAt=0,launchStage='idle';
 function launchMission(){
   const now=performance.now();
